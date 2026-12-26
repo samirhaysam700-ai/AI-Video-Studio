@@ -2,6 +2,7 @@ package com.samir.aivideostudio.ui.navigation
 
 enum class StudioRoute(val route: String, val arabicTitle: String) {
     HOME("home", "الصفحة الرئيسية"),
+    EDITOR("editor", "استوديو المونتاج"),
     NEW_PROJECT("new_project", "مشروع جديد"),
     VIDEO_PICKER("video_picker", "اختيار الفيديو"),
     REFERENCE_VIDEO("reference_video", "فيديو مرجعي"),

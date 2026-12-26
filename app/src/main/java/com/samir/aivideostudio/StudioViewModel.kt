@@ -332,7 +332,7 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
     fun downloadWhisperModel(spec: WhisperModelSpec) {
         downloadJob?.cancel()
         downloadJob = viewModelScope.launch {
-            _uiState.update { it.copy(isDownloadingModel = true, modelDownloadProgress = 0f, modelDownloadLabel = "بدء التحميل...") }
+            _uiState.update { it.copy(isDownloadingModel = true, modelDownloadProgress = 0f, modelDownloadLabel = "بدء تحميل ${spec.id.uppercase()}...") }
             val result = whisperEngine.downloadModel(spec) { p, label ->
                 _uiState.update { it.copy(modelDownloadProgress = p, modelDownloadLabel = label) }
             }
@@ -340,13 +340,29 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
             _uiState.update {
                 it.copy(
                     isDownloadingModel = false,
+                    modelDownloadProgress = if (result.isSuccess) 1f else 0f,
                     downloadedModels = downloaded,
-                    snackbarMessage = if (result.isSuccess) "تم تحميل موديل ${spec.arabicName} بنجاح!" else "فشل التحميل: ${result.exceptionOrNull()?.localizedMessage}"
+                    snackbarMessage = if (result.isSuccess) {
+                        "تم تحميل وحفظ موديل ${spec.id.uppercase()} بنجاح — جاهز للتفريغ بدون إنترنت!"
+                    } else {
+                        "فشل التحميل: ${result.exceptionOrNull()?.localizedMessage}"
+                    }
                 )
             }
             if (result.isSuccess) {
                 updateSettings { it.copy(selectedWhisperModel = spec) }
             }
+        }
+    }
+
+    fun deleteWhisperModel(spec: WhisperModelSpec) {
+        whisperEngine.deleteModel(spec)
+        val downloaded = WhisperModelSpec.entries.filter { whisperEngine.isModelDownloaded(it) }.toSet()
+        _uiState.update {
+            it.copy(
+                downloadedModels = downloaded,
+                snackbarMessage = "تم حذف موديل ${spec.id.uppercase()}"
+            )
         }
     }
 

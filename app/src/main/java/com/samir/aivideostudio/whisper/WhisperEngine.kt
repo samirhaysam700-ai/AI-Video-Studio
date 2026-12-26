@@ -87,9 +87,12 @@ class WhisperEngine(
         spec: WhisperModelSpec,
         onProgress: (Float, String) -> Unit
     ): Result<File> = withContext(Dispatchers.IO) {
+        storage.modelsDir.mkdirs()
         val destFile = getModelFile(spec)
-        val tmpFile = File(storage.tempDir, "${spec.fileName}.part")
+        // Must be in the SAME directory/filesystem as destFile so renameTo() never fails silently on Android
+        val tmpFile = File(storage.modelsDir, "${spec.fileName}.part")
         try {
+            if (tmpFile.exists()) tmpFile.delete()
             val request = Request.Builder().url(spec.downloadUrl).build()
             httpClient.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
@@ -115,12 +118,28 @@ class WhisperEngine(
                             val mbTotal = totalBytes / (1024 * 1024)
                             onProgress(p, "$mbDone MB / $mbTotal MB")
                         }
+                        output.flush()
                     }
                 }
             }
+            if (tmpFile.length() < 10 * 1024 * 1024L) {
+                tmpFile.delete()
+                return@withContext Result.failure(
+                    IllegalStateException("الملف المحمّل غير مكتمل (${tmpFile.length() / (1024 * 1024)} MB)")
+                )
+            }
             if (destFile.exists()) destFile.delete()
-            tmpFile.renameTo(destFile)
-            onProgress(1f, "تم التحميل بنجاح")
+            val moved = tmpFile.renameTo(destFile)
+            if (!moved) {
+                tmpFile.copyTo(destFile, overwrite = true)
+                tmpFile.delete()
+            }
+            if (!isModelDownloaded(spec)) {
+                return@withContext Result.failure(
+                    IllegalStateException("تعذر حفظ الموديل على ذاكرة الهاتف")
+                )
+            }
+            onProgress(1f, "تم التحميل والحفظ بنجاح (${destFile.length() / (1024 * 1024)} MB)")
             Result.success(destFile)
         } catch (e: Exception) {
             tmpFile.delete()

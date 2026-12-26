@@ -8,10 +8,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.DownloadDone
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.MovieCreation
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -33,7 +33,6 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             AiVideoStudioTheme {
-                // Enforce Arabic RTL layout across all 14 screens
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                     AiVideoStudioRoot()
                 }
@@ -60,12 +59,17 @@ fun AiVideoStudioRoot(viewModel: StudioViewModel = viewModel()) {
 
     val bottomItems = listOf(
         Triple(StudioRoute.HOME, "الرئيسية", Icons.Default.Home),
-        Triple(StudioRoute.AUTO_EDIT, "المونتاج", Icons.Default.AutoAwesome),
+        Triple(StudioRoute.EDITOR, "الاستوديو", Icons.Default.MovieCreation),
         Triple(StudioRoute.MY_PROJECTS, "مشاريعي", Icons.Default.Folder),
         Triple(StudioRoute.EXPORT, "التصدير", Icons.Default.DownloadDone)
     )
 
-    val showBottomBar = currentRoute in bottomItems.map { it.first.route }
+    // Hide main bottom bar inside the full-screen CapCut Editor so the CapCut tool dock owns the bottom edge
+    val showBottomBar = currentRoute in listOf(
+        StudioRoute.HOME.route,
+        StudioRoute.MY_PROJECTS.route,
+        StudioRoute.EXPORT.route
+    )
 
     Scaffold(
         containerColor = StudioColors.DeepBlack,
@@ -114,6 +118,9 @@ fun AiVideoStudioRoot(viewModel: StudioViewModel = viewModel()) {
                 composable(StudioRoute.HOME.route) {
                     HomeScreen(state = state, viewModel = viewModel, onNavigate = navigate)
                 }
+                composable(StudioRoute.EDITOR.route) {
+                    CapCutEditorScreen(state = state, viewModel = viewModel, onNavigate = navigate, onBack = goBack)
+                }
                 composable(StudioRoute.NEW_PROJECT.route) {
                     NewProjectScreen(viewModel = viewModel, onNavigate = navigate, onBack = goBack)
                 }
@@ -124,25 +131,25 @@ fun AiVideoStudioRoot(viewModel: StudioViewModel = viewModel()) {
                     ReferenceVideoScreen(state = state, viewModel = viewModel, onBack = goBack)
                 }
                 composable(StudioRoute.AUTO_EDIT.route) {
-                    AutoEditScreen(state = state, viewModel = viewModel, onNavigate = navigate, onBack = goBack)
+                    CapCutEditorScreen(state = state, viewModel = viewModel, initialTool = CapCutToolTab.EDIT, onNavigate = navigate, onBack = goBack)
                 }
                 composable(StudioRoute.TRANSCRIPTION.route) {
-                    TranscriptionScreen(state = state, viewModel = viewModel, onNavigate = navigate, onBack = goBack)
+                    CapCutEditorScreen(state = state, viewModel = viewModel, initialTool = CapCutToolTab.CAPTIONS, onNavigate = navigate, onBack = goBack)
                 }
                 composable(StudioRoute.VOICEOVER.route) {
-                    VoiceoverScreen(state = state, viewModel = viewModel, onBack = goBack)
+                    CapCutEditorScreen(state = state, viewModel = viewModel, initialTool = CapCutToolTab.AUDIO, onNavigate = navigate, onBack = goBack)
                 }
                 composable(StudioRoute.CAPTION_EDITOR.route) {
-                    CaptionEditorScreen(state = state, viewModel = viewModel, onBack = goBack)
+                    CapCutEditorScreen(state = state, viewModel = viewModel, initialTool = CapCutToolTab.CAPTIONS, onNavigate = navigate, onBack = goBack)
                 }
                 composable(StudioRoute.EFFECTS.route) {
-                    EffectsScreen(state = state, viewModel = viewModel, onBack = goBack)
+                    CapCutEditorScreen(state = state, viewModel = viewModel, initialTool = CapCutToolTab.FILTERS, onNavigate = navigate, onBack = goBack)
                 }
                 composable(StudioRoute.MOTION_GRAPHICS.route) {
-                    MotionGraphicsScreen(state = state, viewModel = viewModel, onBack = goBack)
+                    CapCutEditorScreen(state = state, viewModel = viewModel, initialTool = CapCutToolTab.MOTION, onNavigate = navigate, onBack = goBack)
                 }
                 composable(StudioRoute.PREVIEW.route) {
-                    PreviewScreen(state = state, onNavigate = navigate, onBack = goBack)
+                    CapCutEditorScreen(state = state, viewModel = viewModel, initialTool = CapCutToolTab.NONE, onNavigate = navigate, onBack = goBack)
                 }
                 composable(StudioRoute.EXPORT.route) {
                     ExportScreen(state = state, viewModel = viewModel, onBack = goBack)
