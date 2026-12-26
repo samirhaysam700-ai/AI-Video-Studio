@@ -1,0 +1,3 @@
+-keep class com.samir.aivideostudio.whisper.WhisperNative { *; }
+-keep class com.samir.aivideostudio.model.** { *; }
+-keepattributes *Annotation*, Signature
